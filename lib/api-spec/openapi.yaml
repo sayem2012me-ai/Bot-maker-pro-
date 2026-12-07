@@ -1,0 +1,873 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: bots
+    description: Multi-platform bot management
+  - name: models
+    description: OpenRouter model discovery
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /bots:
+    get:
+      operationId: listBots
+      tags: [bots]
+      summary: List user's bots
+      description: Returns all bots owned by the authenticated user, including their current runtime status.
+      responses:
+        "200":
+          description: Bot list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotListResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: createBot
+      tags: [bots]
+      summary: Create a new bot
+      description: Creates a new bot configuration owned by the authenticated user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BotCreateInput"
+      responses:
+        "201":
+          description: Bot created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bot"
+        "400":
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /bots/{id}/status:
+    get:
+      operationId: getBotStatus
+      tags: [bots]
+      summary: Get one bot's status
+      description: Returns the current runtime status of the requested bot.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bot status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bot"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Bot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /bots/{id}/start:
+    post:
+      operationId: startBot
+      tags: [bots]
+      summary: Start a bot
+      description: Starts the Discord bot identified by id. It connects to the Discord Gateway and begins responding to messages.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bot started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bot"
+        "500":
+          description: Bot failed to start
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Bot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /bots/{id}/stop:
+    post:
+      operationId: stopBot
+      tags: [bots]
+      summary: Stop a bot
+      description: Disconnects the Discord bot identified by id.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bot stopped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bot"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Bot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /bots/{id}:
+    delete:
+      operationId: deleteBot
+      tags: [bots]
+      summary: Delete a bot
+      description: Stops the bot if running and deletes its configuration.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Bot deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Bot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateBot
+      tags: [bots]
+      summary: Update a bot
+      description: Updates the stored configuration of a bot. If the bot is running, it is stopped first.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BotUpdateInput"
+      responses:
+        "200":
+          description: Bot updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bot"
+        "400":
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Bot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /bots/{id}/servers:
+    get:
+      operationId: listDiscordServers
+      tags: [bots]
+      summary: List Discord servers for a bot
+      description: Returns the Discord servers that the selected running Discord bot currently belongs to.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Discord server list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordServerListResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Bot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Bot is not running or is not a Discord bot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /bots/{id}/servers/{guildId}/members:
+    get:
+      operationId: listDiscordServerMembers
+      tags: [bots]
+      summary: List members of a Discord server
+      description: Returns the members visible to the selected running Discord bot in one of its servers.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Discord member list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordMemberListResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Bot or server not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Bot is not running or is not a Discord bot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /bots/{id}/servers/{guildId}/messages:
+    post:
+      operationId: sendDiscordServerMessage
+      tags: [bots]
+      summary: Send a Discord DM to selected server members
+      description: Sends the supplied message as direct messages to selected human members of one Discord server after an explicit anti-spam acknowledgement.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscordServerMessageInput"
+      responses:
+        "202":
+          description: Announcement delivery job accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordServerMessageJobStart"
+        "400":
+          description: Invalid message or acknowledgement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Bot or server not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Bot is not running or is not a Discord bot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /bots/{id}/servers/{guildId}/messages/jobs/{jobId}:
+    get:
+      operationId: getDiscordServerMessageJob
+      tags: [bots]
+      summary: Get Discord DM delivery progress
+      description: Returns live progress for a background Discord DM delivery job.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Discord DM delivery job progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordServerMessageJob"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Delivery job not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Bot is not running or is not a Discord bot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /models/fetch:
+    post:
+      operationId: fetchModels
+      tags: [models]
+      summary: List available OpenRouter models
+      description: Fetches the list of available models from OpenRouter using the provided API key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenRouterCredentials"
+      responses:
+        "200":
+          description: Available models
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenRouterModelList"
+        "400":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Failed to fetch models
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Bot:
+      type: object
+      required:
+        - id
+        - name
+        - platform
+        - botMode
+        - openRouterApiKey
+        - openRouterModel
+        - systemPrompt
+        - status
+      properties:
+        id:
+          type: integer
+          description: Database id of the bot.
+        name:
+          type: string
+          description: User-defined bot name.
+        platform:
+          type: string
+          enum: [discord, telegram]
+          description: Messaging platform where this bot runs.
+        botMode:
+          type: string
+          enum: [ai, commands, all]
+          description: Whether the bot uses AI replies, commands only, or both.
+        discordToken:
+          type: ["string", "null"]
+          description: Discord bot token. If omitted, the server uses a default token.
+        discordClientId:
+          type: ["string", "null"]
+          description: Discord application client ID. If omitted, the server uses a default client ID.
+        telegramToken:
+          type: ["string", "null"]
+          description: Telegram bot token from BotFather.
+        openRouterApiKey:
+          type: string
+          description: OpenRouter API key.
+        openRouterModel:
+          type: string
+          description: OpenRouter model ID, e.g. openai/gpt-4o-mini.
+        systemPrompt:
+          type: string
+          description: System prompt that controls the bot's personality.
+        commandPrefix:
+          type: ["string", "null"]
+          description: Optional prefix to require before the bot responds to a message.
+        status:
+          type: string
+          enum: [idle, connecting, online, error, stopped]
+          description: Current lifecycle status of the bot.
+        username:
+          type: ["string", "null"]
+          description: The bot's Discord username when online.
+        guildCount:
+          type: ["integer", "null"]
+          description: Number of Discord servers the bot is currently in.
+        errorMessage:
+          type: ["string", "null"]
+          description: Error message if the bot failed to start or crashed.
+        uptimeSeconds:
+          type: ["number", "null"]
+          description: Seconds since the bot came online.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the bot was created.
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the bot was last updated.
+    BotCreateInput:
+      type: object
+      required:
+        - name
+        - platform
+        - botMode
+        - openRouterModel
+        - systemPrompt
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: User-defined bot name.
+        platform:
+          type: string
+          enum: [discord, telegram]
+          description: Messaging platform where this bot runs.
+        botMode:
+          type: string
+          enum: [ai, commands, all]
+          description: Whether the bot uses AI replies, commands only, or both.
+        discordToken:
+          type: string
+          description: Discord bot token from the Discord Developer Portal. If omitted, the server uses a default token.
+        discordClientId:
+          type: string
+          description: Discord application client ID. If omitted, the server uses a default client ID.
+        telegramToken:
+          type: string
+          description: Telegram bot token from BotFather.
+        openRouterApiKey:
+          type: string
+          description: OpenRouter API key.
+        openRouterModel:
+          type: string
+          description: OpenRouter model ID, e.g. openai/gpt-4o-mini.
+        systemPrompt:
+          type: string
+          description: System prompt that controls the bot's personality.
+        commandPrefix:
+          type: string
+          description: Optional prefix to require before the bot responds to a message.
+    BotUpdateInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: User-defined bot name.
+        platform:
+          type: string
+          enum: [discord, telegram]
+          description: Messaging platform where this bot runs.
+        botMode:
+          type: string
+          enum: [ai, commands, all]
+          description: Whether the bot uses AI replies, commands only, or both.
+        discordToken:
+          type: string
+          description: Discord bot token from the Discord Developer Portal. If omitted, the server uses a default token.
+        discordClientId:
+          type: string
+          description: Discord application client ID. If omitted, the server uses a default client ID.
+        telegramToken:
+          type: string
+          description: Telegram bot token from BotFather.
+        openRouterApiKey:
+          type: string
+          description: OpenRouter API key.
+        openRouterModel:
+          type: string
+          description: OpenRouter model ID, e.g. openai/gpt-4o-mini.
+        systemPrompt:
+          type: string
+          description: System prompt that controls the bot's personality.
+        commandPrefix:
+          type: string
+          description: Optional prefix to require before the bot responds to a message.
+    BotListResponse:
+      type: object
+      required:
+        - bots
+      properties:
+        bots:
+          type: array
+          items:
+            $ref: "#/components/schemas/Bot"
+    DiscordServer:
+      type: object
+      required:
+        - id
+        - name
+        - iconUrl
+        - memberCount
+      properties:
+        id:
+          type: string
+          description: Discord guild ID.
+        name:
+          type: string
+          description: Discord server name.
+        iconUrl:
+          type: ["string", "null"]
+          description: Server icon URL.
+        memberCount:
+          type: integer
+          description: Number of members currently known by Discord.
+    DiscordServerListResponse:
+      type: object
+      required:
+        - servers
+      properties:
+        servers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscordServer"
+    DiscordMember:
+      type: object
+      required:
+        - id
+        - username
+        - displayName
+        - avatarUrl
+        - isBot
+      properties:
+        id:
+          type: string
+          description: Discord user ID.
+        username:
+          type: string
+          description: Discord username.
+        displayName:
+          type: string
+          description: Current server display name.
+        avatarUrl:
+          type: ["string", "null"]
+          description: Public avatar URL.
+        isBot:
+          type: boolean
+          description: Whether this member is a bot account.
+    DiscordMemberListResponse:
+      type: object
+      required:
+        - members
+      properties:
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscordMember"
+    DiscordServerMessageInput:
+      type: object
+      required:
+        - memberIds
+        - content
+        - acknowledged
+      properties:
+        memberIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          description: Discord user IDs selected from the server member list. The owner may select any number of human members.
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Message sent as a Discord direct message.
+        acknowledged:
+          type: boolean
+          description: Must be true to confirm recipients expect the message and it will not be used for spam.
+    DiscordMemberDelivery:
+      type: object
+      required:
+        - memberId
+        - username
+        - displayName
+        - status
+        - error
+      properties:
+        memberId:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        status:
+          type: string
+          enum: [sent, failed]
+        error:
+          type: ["string", "null"]
+    DiscordServerMessageResult:
+      type: object
+      required:
+        - requested
+        - sent
+        - failed
+        - results
+      properties:
+        requested:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscordMemberDelivery"
+    DiscordServerMessageJobStart:
+      type: object
+      required:
+        - jobId
+        - requested
+        - processed
+        - sent
+        - failed
+        - remaining
+        - percent
+        - status
+      properties:
+        jobId:
+          type: string
+        requested:
+          type: integer
+        processed:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        remaining:
+          type: integer
+        percent:
+          type: integer
+        status:
+          type: string
+          enum: [queued, running, completed, failed]
+    DiscordServerMessageJob:
+      type: object
+      required:
+        - jobId
+        - requested
+        - processed
+        - sent
+        - failed
+        - remaining
+        - percent
+        - status
+        - results
+         - failureSummary
+        - error
+      properties:
+        jobId:
+          type: string
+        requested:
+          type: integer
+        processed:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        remaining:
+          type: integer
+        percent:
+          type: integer
+        status:
+          type: string
+          enum: [queued, running, completed, failed]
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscordMemberDelivery"
+        failureSummary:
+          type: array
+          items:
+            type: object
+            required:
+              - reason
+              - count
+            properties:
+              reason:
+                type: string
+              count:
+                type: integer
+        error:
+          type: ["string", "null"]
+    OpenRouterCredentials:
+      type: object
+      required:
+        - openRouterApiKey
+      properties:
+        openRouterApiKey:
+          type: string
+          description: OpenRouter API key.
+    OpenRouterModel:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          description: OpenRouter model ID to use for chat completions.
+        name:
+          type: string
+          description: Human-readable model name.
+        description:
+          type: ["string", "null"]
+          description: Short model description.
+        pricing:
+          type: ["object", "null"]
+          description: Optional pricing information.
+          properties:
+            prompt:
+              type: ["number", "null"]
+            completion:
+              type: ["number", "null"]
+    OpenRouterModelList:
+      type: object
+      required:
+        - models
+      properties:
+        models:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenRouterModel"
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Human-readable error message.

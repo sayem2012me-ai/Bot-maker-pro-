@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Discord Bot Maker"
+version = "1.0.0"
+id = "artifacts/discord-bot-maker"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19909
+
+[services.development]
+run = "pnpm --filter @workspace/discord-bot-maker run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/discord-bot-maker", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/discord-bot-maker/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19909"
+BASE_PATH = "/"
